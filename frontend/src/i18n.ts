@@ -151,7 +151,6 @@ export const UI_TEXT = {
     resetAhp: 'Resetează AHP',
     weightSumLabel: 'Sumă brută',
     normalizedLabel: 'Normalizată: 100%',
-    liveModeHint: 'Recalculare live automată (250 ms)',
 
     // KPIs
     kpiArea: 'Suprafață totală',
@@ -312,7 +311,6 @@ export const UI_TEXT = {
     resetAhp: 'Reset AHP',
     weightSumLabel: 'Raw sum',
     normalizedLabel: 'Normalized: 100%',
-    liveModeHint: 'Automatic live recalculation (250 ms)',
 
     // KPIs
     kpiArea: 'Total Area',

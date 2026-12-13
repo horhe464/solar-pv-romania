@@ -33,12 +33,12 @@ export const MethodologyPanel: React.FC<MethodologyPanelProps> = ({
   const [openSections, setOpenSections] = useState<Record<number, boolean>>({
     1: true,
     2: false,
-    3: true,
-    4: true,
+    3: false,
+    4: false,
     5: false,
     6: false,
     7: false,
-    8: true,
+    8: false,
   });
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -77,6 +77,11 @@ export const MethodologyPanel: React.FC<MethodologyPanelProps> = ({
     setOpenSections(next);
   };
 
+  const fmtPct = (v: number) => {
+    const s = v.toFixed(2);
+    return lang === 'ro' ? s.replace('.', ',') : s;
+  };
+
   const renderWeightsComparisonTable = () => (
     <div className="sp-table-wrap">
       <table className="sp-table">
@@ -96,9 +101,9 @@ export const MethodologyPanel: React.FC<MethodologyPanelProps> = ({
             return (
               <tr key={k}>
                 <td style={{ fontWeight: 600 }}>{CRITERIA_LABELS[lang][k]}</td>
-                <td className="num">{stdPct.toFixed(2)}%</td>
+                <td className="num">{fmtPct(stdPct)}%</td>
                 <td className="num" style={{ color: 'var(--sp-accent)', fontWeight: 700 }}>
-                  {actPct.toFixed(2)}%
+                  {fmtPct(actPct)}%
                 </td>
                 <td
                   className="num"
@@ -111,7 +116,7 @@ export const MethodologyPanel: React.FC<MethodologyPanelProps> = ({
                         : '#f97316',
                   }}
                 >
-                  {delta > 0 ? `+${delta.toFixed(2)}` : delta.toFixed(2)}
+                  {delta > 0 ? `+${fmtPct(delta)}` : fmtPct(delta)}
                 </td>
               </tr>
             );
@@ -284,29 +289,53 @@ export const MethodologyPanel: React.FC<MethodologyPanelProps> = ({
         <SectionCard id={5} title={m.s4Title}>
           <p className="sp-method-p">{m.s4Intro}</p>
           <div className="sp-table-wrap">
-            <table className="sp-table sp-method-table">
+            <table className="sp-table sp-method-table sp-method-scoring-table">
               <thead>
                 <tr>
                   <th>{m.s4ColCriterion}</th>
-                  <th>{m.s4ColPillar}</th>
                   <th className="num">{m.s4ColAhp}</th>
-                  <th>{m.s4ColSource}</th>
+                  <th>{m.s4ColExclusion}</th>
                   <th>{m.s4ColThresholds}</th>
                 </tr>
               </thead>
               <tbody>
                 {m.s4Rows.map((row) => (
                   <tr key={row.key}>
-                    <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-                      {CRITERIA_LABELS[lang][row.key]}
+                    <td>
+                      <div style={{ fontWeight: 700 }}>{CRITERIA_LABELS[lang][row.key]}</div>
+                      <div className="sp-method-pillar-sub">{row.pillar}</div>
                     </td>
-                    <td style={{ whiteSpace: 'nowrap', color: 'var(--sp-muted)' }}>{row.pillar}</td>
-                    <td className="num" style={{ color: 'var(--sp-accent)', fontWeight: 700 }}>
+                    <td className="num mono" style={{ color: 'var(--sp-accent)', fontWeight: 700, whiteSpace: 'nowrap' }}>
                       {row.ahpPct}
                     </td>
-                    <td>{row.source}</td>
-                    <td className="mono" style={{ fontSize: '11px', lineHeight: 1.45 }}>
-                      {row.thresholds}
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      {row.exclusion === '—' ? (
+                        <span className="mono" style={{ color: 'var(--sp-muted)' }}>—</span>
+                      ) : (
+                        <span className="sp-method-excl-badge mono">{row.exclusion}</span>
+                      )}
+                    </td>
+                    <td>
+                      {row.unitNote && (
+                        <div className="sp-method-unit-note mono">{row.unitNote}</div>
+                      )}
+                      <div className="sp-method-chips">
+                        {row.scoringSteps.map((step) => (
+                          <span
+                            key={`${row.key}-${step.range}`}
+                            className={`sp-method-chip ${
+                              step.tone === 'max'
+                                ? 'is-max'
+                                : step.tone === 'step'
+                                ? 'is-step'
+                                : ''
+                            }`}
+                          >
+                            <span className="sp-method-chip-range">{step.range}</span>
+                            <span className="sp-method-chip-score mono">{step.score}</span>
+                          </span>
+                        ))}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -326,21 +355,18 @@ export const MethodologyPanel: React.FC<MethodologyPanelProps> = ({
                   <th>{m.s5ColFeature}</th>
                   <th>{m.s5ColBuffer}</th>
                   <th>{m.s5ColSource}</th>
-                  <th>{m.s5ColRule}</th>
                 </tr>
               </thead>
               <tbody>
                 {m.s5Rows.map((row) => (
                   <tr key={row.feature}>
                     <td style={{ fontWeight: 600 }}>{row.feature}</td>
-                    <td
-                      className="mono"
-                      style={{ color: '#f87171', fontWeight: 700, whiteSpace: 'nowrap' }}
-                    >
-                      {row.buffer}
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <span className="sp-method-excl-badge mono">{row.buffer}</span>
                     </td>
-                    <td style={{ color: 'var(--sp-muted)' }}>{row.source}</td>
-                    <td>{row.rule}</td>
+                    <td className="mono" style={{ color: 'var(--sp-muted)', whiteSpace: 'nowrap', fontSize: '11px' }}>
+                      {row.source}
+                    </td>
                   </tr>
                 ))}
               </tbody>

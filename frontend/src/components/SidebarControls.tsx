@@ -223,7 +223,6 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
         <div className="sp-weight-sum-box">
           {txt.weightSumLabel}: {rawSum.toFixed(3)} · {txt.normalizedLabel}
         </div>
-        <div style={{ fontSize: '11px', color: 'var(--sp-muted)' }}>{txt.liveModeHint}</div>
       </div>
     </aside>
   );
