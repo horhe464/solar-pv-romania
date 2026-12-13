@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import io
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
+import rasterio
 from PIL import Image
 from rasterio.crs import CRS
 from rasterio.features import geometry_mask
-from rasterio.transform import Affine
 from rasterio.warp import Resampling, calculate_default_transform, reproject, transform_bounds
 
 from scoring import CRITERIA_KEYS, PrecomputedBundle
@@ -47,8 +48,67 @@ class DisplayGrid:
     exclusion_u8: np.ndarray
     scores_u8: dict[str, np.ndarray]
     valid_wlc_indices: np.ndarray
-    valid_scores_f32: dict[str, np.ndarray]
+    valid_scores_u8: dict[str, np.ndarray]
     static_png_cache: dict[str, bytes] = field(default_factory=dict)
+
+
+def _finalize_display_grid(
+    scope: str,
+    dst_transform,
+    dst_crs: CRS,
+    dst_w: int,
+    dst_h: int,
+    excl_3857: np.ndarray,
+    scores_3857: dict[str, np.ndarray],
+    clip_geometries_wgs84,
+) -> DisplayGrid:
+    if clip_geometries_wgs84 is not None and len(clip_geometries_wgs84) > 0:
+        clip_3857 = clip_geometries_wgs84.to_crs(3857)
+        inside_clip = geometry_mask(
+            clip_3857,
+            out_shape=(dst_h, dst_w),
+            transform=dst_transform,
+            invert=True,
+            all_touched=False,
+        )
+    else:
+        inside_clip = excl_3857 != 255
+
+    valid_wlc_mask = inside_clip & (excl_3857 == 0)
+    for key in CRITERIA_KEYS:
+        valid_wlc_mask &= scores_3857[key] > 0
+
+    valid_indices = np.flatnonzero(valid_wlc_mask.ravel()).astype(np.int32)
+    valid_scores_u8 = {
+        key: scores_3857[key].ravel()[valid_indices].copy()
+        for key in CRITERIA_KEYS
+    }
+
+    left = dst_transform.c
+    top = dst_transform.f
+    right = left + dst_w * dst_transform.a
+    bottom = top + dst_h * dst_transform.e
+    west, south, east, north = transform_bounds(dst_crs, CRS.from_epsg(4326), left, bottom, right, top)
+    bounds_wgs84 = [float(west), float(south), float(east), float(north)]
+    image_coordinates = [
+        [float(west), float(north)],
+        [float(east), float(north)],
+        [float(east), float(south)],
+        [float(west), float(south)],
+    ]
+
+    return DisplayGrid(
+        scope=scope,
+        height=dst_h,
+        width=dst_w,
+        bounds_wgs84=bounds_wgs84,
+        image_coordinates=image_coordinates,
+        inside_clip=inside_clip,
+        exclusion_u8=excl_3857,
+        scores_u8=scores_3857,
+        valid_wlc_indices=valid_indices,
+        valid_scores_u8=valid_scores_u8,
+    )
 
 
 def build_display_grid(
@@ -92,52 +152,76 @@ def build_display_grid(
         for key in CRITERIA_KEYS
     }
 
-    if clip_geometries_wgs84 is not None and len(clip_geometries_wgs84) > 0:
-        clip_3857 = clip_geometries_wgs84.to_crs(3857)
-        inside_clip = geometry_mask(
-            clip_3857,
-            out_shape=(dst_h, dst_w),
-            transform=dst_transform,
-            invert=True,
-            all_touched=False,
+    return _finalize_display_grid(
+        bundle.scope,
+        dst_transform,
+        dst_crs,
+        dst_w,
+        dst_h,
+        excl_3857,
+        scores_3857,
+        clip_geometries_wgs84,
+    )
+
+
+def build_display_grid_from_dir(
+    scope: str,
+    base_dir: Path,
+    clip_geometries_wgs84,
+    max_dim: int = 1200,
+) -> DisplayGrid:
+    """Stream-warp each GeoTIFF one by one directly from disk (minimal peak RAM for 512MB tiers)."""
+    dst_crs = CRS.from_epsg(3857)
+    excl_path = base_dir / "exclusion_mask.tif"
+    with rasterio.open(excl_path) as src:
+        h, w = src.height, src.width
+        src_crs = src.crs
+        src_bounds = (src.bounds.left, src.bounds.bottom, src.bounds.right, src.bounds.top)
+        scale = min(1.0, max_dim / max(h, w))
+        dst_transform, dst_w, dst_h = calculate_default_transform(
+            src_crs,
+            dst_crs,
+            w,
+            h,
+            *src_bounds,
+            dst_width=max(1, int(w * scale)),
+            dst_height=max(1, int(h * scale)),
         )
-    else:
-        inside_clip = excl_3857 != 255
+        excl_3857 = np.full((dst_h, dst_w), 255, dtype=np.uint8)
+        reproject(
+            source=rasterio.band(src, 1),
+            destination=excl_3857,
+            src_nodata=255,
+            dst_transform=dst_transform,
+            dst_crs=dst_crs,
+            dst_nodata=255,
+            resampling=Resampling.nearest,
+        )
 
-    valid_wlc_mask = inside_clip & (excl_3857 == 0)
+    scores_3857: dict[str, np.ndarray] = {}
     for key in CRITERIA_KEYS:
-        valid_wlc_mask &= scores_3857[key] > 0
+        with rasterio.open(base_dir / f"{key}_score.tif") as src:
+            dst = np.full((dst_h, dst_w), 0, dtype=np.uint8)
+            reproject(
+                source=rasterio.band(src, 1),
+                destination=dst,
+                src_nodata=0,
+                dst_transform=dst_transform,
+                dst_crs=dst_crs,
+                dst_nodata=0,
+                resampling=Resampling.nearest,
+            )
+            scores_3857[key] = dst
 
-    valid_indices = np.flatnonzero(valid_wlc_mask.ravel())
-    valid_scores_f32 = {
-        key: scores_3857[key].ravel()[valid_indices].astype(np.float32)
-        for key in CRITERIA_KEYS
-    }
-
-    left = dst_transform.c
-    top = dst_transform.f
-    right = left + dst_w * dst_transform.a
-    bottom = top + dst_h * dst_transform.e
-    west, south, east, north = transform_bounds(dst_crs, CRS.from_epsg(4326), left, bottom, right, top)
-    bounds_wgs84 = [float(west), float(south), float(east), float(north)]
-    image_coordinates = [
-        [float(west), float(north)],
-        [float(east), float(north)],
-        [float(east), float(south)],
-        [float(west), float(south)],
-    ]
-
-    return DisplayGrid(
-        scope=bundle.scope,
-        height=dst_h,
-        width=dst_w,
-        bounds_wgs84=bounds_wgs84,
-        image_coordinates=image_coordinates,
-        inside_clip=inside_clip,
-        exclusion_u8=excl_3857,
-        scores_u8=scores_3857,
-        valid_wlc_indices=valid_indices,
-        valid_scores_f32=valid_scores_f32,
+    return _finalize_display_grid(
+        scope,
+        dst_transform,
+        dst_crs,
+        dst_w,
+        dst_h,
+        excl_3857,
+        scores_3857,
+        clip_geometries_wgs84,
     )
 
 
@@ -158,7 +242,7 @@ def render_wlc_png(grid: DisplayGrid, norm_weights: dict[str, float]) -> bytes:
         for key in CRITERIA_KEYS:
             w = float(norm_weights.get(key, 0.0))
             if w > 0.0:
-                acc += grid.valid_scores_f32[key] * np.float32(w)
+                acc += grid.valid_scores_u8[key] * np.float32(w)
 
         scale = np.float32((_LUT_SIZE - 1) / 9.0)
         lut_idx = np.clip(((acc - np.float32(1.0)) * scale).astype(np.int32), 0, _LUT_SIZE - 1)
@@ -181,7 +265,7 @@ def render_raa_png(
         for key in CRITERIA_KEYS:
             w = float(norm_weights.get(key, 0.0))
             if w > 0.0:
-                acc += grid.valid_scores_f32[key] * np.float32(w)
+                acc += grid.valid_scores_u8[key] * np.float32(w)
 
         threshold = np.float32(min_score)
         raa_mask = acc >= threshold

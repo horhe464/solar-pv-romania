@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: solar-pv-romania
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    healthCheckPath: /api/health
+    envVars:
+      - key: LOW_MEMORY
+        value: "1"
