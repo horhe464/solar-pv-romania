@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import ctypes
 import gc
 import json
 import math
 import os
+import sys
 import tempfile
 import threading
 from collections import OrderedDict
@@ -48,6 +50,29 @@ from .schemas import (
 
 def _is_low_memory_mode() -> bool:
     return os.environ.get("LOW_MEMORY", "0").strip().lower() in ("1", "true", "yes")
+
+
+if _is_low_memory_mode():
+    os.environ.setdefault("GDAL_CACHEMAX", "16")
+    os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
+
+
+_LIBC = None
+if sys.platform.startswith("linux"):
+    try:
+        _LIBC = ctypes.CDLL("libc.so.6")
+    except OSError:
+        _LIBC = None
+
+
+def _release_memory() -> None:
+    """Force Python GC and ask glibc on Linux to return freed heap pages to the OS."""
+    gc.collect()
+    if _LIBC is not None:
+        try:
+            _LIBC.malloc_trim(0)
+        except Exception:
+            pass
 
 
 def _scope_base_dir(scope: str) -> Path:
@@ -230,7 +255,7 @@ class AppState:
             assert self.uats_gdf is not None
             clip_geom = self.uats_gdf[self.uats_gdf["countyMn"] == valid_scope].geometry
 
-        dgrid = build_display_grid_from_dir(valid_scope, base_dir, clip_geom, max_dim=1200)
+        dgrid = build_display_grid_from_dir(valid_scope, base_dir, clip_geom, max_dim=1000)
         return ScopeContext(
             scope=valid_scope,
             base_dir=base_dir,
@@ -274,6 +299,10 @@ class AppState:
                 return self._county_ctxs[valid_scope]
 
             if self.low_memory:
+                # Evict old county context(s) BEFORE building the new one to avoid 2x peak RAM
+                while len(self._county_ctxs) >= self._max_county_bundles:
+                    self._county_ctxs.popitem(last=False)
+                _release_memory()
                 ctx = self._build_low_mem_context(valid_scope)
             else:
                 bundle = load_bundle(valid_scope)
@@ -296,8 +325,8 @@ class AppState:
             self._county_ctxs[valid_scope] = ctx
             while len(self._county_ctxs) > self._max_county_bundles:
                 self._county_ctxs.popitem(last=False)
-                if self.low_memory:
-                    gc.collect()
+            if self.low_memory:
+                _release_memory()
             return ctx
 
     def get_boundaries_geojson(self, scope: str) -> dict[str, Any]:
@@ -330,7 +359,7 @@ class AppState:
                 )
 
             self._boundaries_geojson_cache[valid_scope] = raw
-            max_gj = 4 if self.low_memory else 44
+            max_gj = 2 if self.low_memory else 44
             while len(self._boundaries_geojson_cache) > max_gj:
                 self._boundaries_geojson_cache.popitem(last=False)
             return raw
@@ -555,7 +584,10 @@ class AppState:
                 return cached_resp
 
         if self.low_memory or ctx.bundle is None:
-            kpis, class_rows, zone_rows = self._analyze_streaming(ctx, norm_weights)
+            with self._lock:
+                kpis, class_rows, zone_rows = self._analyze_streaming(ctx, norm_weights)
+                if self.low_memory:
+                    _release_memory()
         else:
             _, wlc = self.get_or_compute_wlc(ctx.scope, norm_weights)
             bundle = ctx.bundle

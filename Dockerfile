@@ -19,6 +19,9 @@ FROM python:3.12-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     LOW_MEMORY=1 \
+    GDAL_CACHEMAX=16 \
+    GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR \
+    MALLOC_ARENA_MAX=2 \
     PORT=7860
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

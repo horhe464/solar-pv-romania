@@ -196,6 +196,7 @@ def build_display_grid_from_dir(
             dst_crs=dst_crs,
             dst_nodata=255,
             resampling=Resampling.nearest,
+            warp_mem_limit=16,
         )
 
     scores_3857: dict[str, np.ndarray] = {}
@@ -210,6 +211,7 @@ def build_display_grid_from_dir(
                 dst_crs=dst_crs,
                 dst_nodata=0,
                 resampling=Resampling.nearest,
+                warp_mem_limit=16,
             )
             scores_3857[key] = dst
 
