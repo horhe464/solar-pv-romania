@@ -4,7 +4,7 @@ Platformă web GIS interactivă (**FastAPI + React + MapLibre GL JS**) pentru id
 
 Modelul spațial implementează și extinde la scară națională metodologia **GIS-MCDA / Saaty AHP** elaborată în cadrul proiectului **RENewLand** (*Directiva (UE) 2023/2413 — RED III, Art. 15c*).
 
-> **Demo live:** [solar-pv-romania.onrender.com](https://solar-pv-romania.onrender.com) *(pe planul gratuit Render, prima accesare după inactivitate poate dura ~30–60 s până pornește containerul)*.
+> **Demo live:** [solar-pv-romania.onrender.com](https://solar-pv-romania.onrender.com).
 
 ---
 
