@@ -236,6 +236,7 @@ body,
   border: 1px solid var(--sp-border);
   background: var(--sp-surface-alt);
   color: var(--sp-text);
+  text-decoration: none;
   transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
   white-space: nowrap;
 }
@@ -1296,6 +1297,38 @@ input[type='range'].sp-range::-moz-range-thumb {
 .sp-method-modal {
   width: min(1100px, 95vw);
   max-height: 90vh;
+}
+
+.sp-method-author-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 13px;
+  background: var(--sp-surface-alt);
+  border: 1px solid var(--sp-border);
+  border-left: 3px solid var(--sp-primary);
+}
+
+.sp-method-author-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sp-method-author-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sp-muted);
+}
+
+.sp-method-author-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sp-text);
 }
 
 /* Expanded Statistics Modal & Sortable Headers */
