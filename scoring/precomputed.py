@@ -145,7 +145,6 @@ def summarize_classes_fast(
     raa_min_score: float = 5.0,
     mw_per_ha: float = 0.5,
     economic_factor: float = 0.10,
-    area_share_label: str = "Pondere Teritoriu [%]",
 ) -> pd.DataFrame:
     """Fast numpy summary of area and solar PV potential by discrete suitability class."""
     total_area_ha = float(inside_pixel_count) * pixel_ha
@@ -153,14 +152,13 @@ def summarize_classes_fast(
         return pd.DataFrame()
 
     threshold_label = f"{raa_min_score:g}"
-    econ_pct_label = f"{economic_factor * 100:g}%"
 
-    col_class = "Clasă Pretabilitate"
-    col_raa = f"Eligibil RAA (>={threshold_label})"
-    col_area_ha = "Suprafață [ha]"
-    col_area_pct = area_share_label
-    col_tech_mw = "Potențial Tehnic [MW]"
-    col_econ_mw = f"Potențial Economic ({econ_pct_label}) [MW]"
+    col_class = "suitability_class"
+    col_raa = "raa_eligible"
+    col_area_ha = "area_ha"
+    col_area_pct = "area_pct"
+    col_tech_mw = "technical_potential_mw"
+    col_econ_mw = "economic_potential_mw"
     columns = [
         col_class,
         col_raa,
@@ -276,15 +274,15 @@ def summarize_by_zone_fast(
     excl_share = np.where(tot_ha > 0, (excl_ha / np.maximum(tot_ha, 1e-9)) * 100.0, 0.0)
 
     out = zone_meta_df.copy()
-    out["Suprafață Totală [ha]"] = np.round(tot_ha, 1)
-    out["Exclus [%]"] = np.round(excl_share, 2)
-    out["Suprafață RAA [ha]"] = np.round(raa_ha, 1)
-    out["Pondere RAA [%]"] = np.round(raa_share, 2)
-    out["Scor Mediu"] = np.round(mean_score, 2)
-    out["Potențial Tehnic [MW]"] = np.round(tech_mw, 1)
-    out["Potențial Economic [MW]"] = np.round(econ_mw, 2)
+    out["total_area_ha"] = np.round(tot_ha, 1)
+    out["excluded_area_pct"] = np.round(excl_share, 2)
+    out["raa_area_ha"] = np.round(raa_ha, 1)
+    out["raa_area_pct"] = np.round(raa_share, 2)
+    out["mean_wlc_score"] = np.round(mean_score, 2)
+    out["technical_potential_mw"] = np.round(tech_mw, 1)
+    out["economic_potential_mw"] = np.round(econ_mw, 2)
 
-    return out.sort_values("Potențial Economic [MW]", ascending=False).reset_index(drop=True)
+    return out.sort_values("economic_potential_mw", ascending=False).reset_index(drop=True)
 
 
 def export_geotiff_bytes(

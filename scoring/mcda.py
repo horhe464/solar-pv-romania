@@ -22,13 +22,13 @@ SOLAR_AHP_WEIGHTS: dict[str, float] = {
 
 CRITERIA_LABELS_RO: dict[str, str] = {
     "power_grid": "Rețea electrică (stații & linii)",
-    "roads": "Accesibilitate drumuri",
+    "roads": "Acces rutier",
     "ghi": "Radiație solară (GHI)",
-    "slope": "Pantă teren",
-    "vegetation": "Distanță vegetație valoroasă",
-    "protected_areas": "Distanță arii protejate",
+    "slope": "Panta terenului",
+    "vegetation": "Vegetație valoroasă",
+    "protected_areas": "Arii naturale protejate",
     "land_use": "Utilizarea terenului (CLC)",
-    "uat_economic": "Indicator economic UAT",
+    "uat_economic": "Dezvoltare economică UAT",
 }
 
 # Saaty Random Consistency Index (RI) for pairwise comparison matrices of size n = 1..15
@@ -262,12 +262,12 @@ def suitability_summary(
     threshold_label = f"{raa_min_score:g}"
     econ_pct_label = f"{economic_factor * 100:g}%"
 
-    col_class = "Suitability Class"
-    col_raa = f"RAA Eligible (>={threshold_label})"
-    col_area_ha = "Area [ha]"
-    col_area_pct = "County Share [%]"
-    col_tech_mw = "Technical Potential [MW]"
-    col_econ_mw = f"Economic Potential ({econ_pct_label}) [MW]"
+    col_class = "suitability_class"
+    col_raa = "raa_eligible"
+    col_area_ha = "area_ha"
+    col_area_pct = "area_pct"
+    col_tech_mw = "technical_potential_mw"
+    col_econ_mw = "economic_potential_mw"
     columns = [
         col_class,
         col_raa,

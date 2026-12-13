@@ -3,6 +3,7 @@ channels:
   - conda-forge
 dependencies:
   - python=3.12
+  - nodejs>=20
   - ipykernel
   - pandas
   - geopandas
@@ -16,9 +17,9 @@ dependencies:
   - openpyxl
   - scipy
   - pillow
-  - folium
-  - plotly
   - pip
   - pip:
-      - streamlit
-      - streamlit-folium
+      - fastapi>=0.115.0
+      - uvicorn[standard]>=0.30.0
+      - python-multipart>=0.0.9
+      - huggingface_hub>=0.26.0
