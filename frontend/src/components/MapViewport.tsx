@@ -295,7 +295,14 @@ export const MapViewport: React.FC<MapViewportProps> = ({
   // 3. Update or mount Raster ImageOverlay without flicker
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapLoaded || !rasterUrl || !imageCoordinates) return;
+    if (!map || !mapLoaded) return;
+
+    if (!rasterUrl || !imageCoordinates) {
+      if (map.getLayer('mcda-raster-layer')) {
+        map.setLayoutProperty('mcda-raster-layer', 'visibility', 'none');
+      }
+      return;
+    }
 
     const existing = map.getSource('mcda-raster-src') as maplibregl.ImageSource | undefined;
     if (existing) {
@@ -303,6 +310,9 @@ export const MapViewport: React.FC<MapViewportProps> = ({
         url: rasterUrl,
         coordinates: imageCoordinates,
       });
+      if (map.getLayer('mcda-raster-layer')) {
+        map.setLayoutProperty('mcda-raster-layer', 'visibility', 'visible');
+      }
     } else {
       map.addSource('mcda-raster-src', {
         type: 'image',

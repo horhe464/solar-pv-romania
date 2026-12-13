@@ -181,10 +181,12 @@ export const App: React.FC = () => {
     return () => ctrl.abort();
   }, [scope, activeWeights, inspectedCoords]);
 
+  const scopedAnalysis = analysis && analysis.scope === scope ? analysis : null;
+
   const rasterUrl = useMemo(() => {
-    if (!analysis) return null;
-    return buildRasterPngUrl(scope, layer, activeWeights);
-  }, [analysis, scope, layer, activeWeights]);
+    if (!scopedAnalysis) return null;
+    return buildRasterPngUrl(scopedAnalysis.scope, layer, activeWeights);
+  }, [scopedAnalysis, layer, activeWeights]);
 
   const handleSelectNational = useCallback(() => {
     setScope('national');
@@ -482,10 +484,10 @@ export const App: React.FC = () => {
           drawerOpen={drawerOpen}
           isRecalculating={isRecalculating}
           rasterUrl={rasterUrl}
-          imageCoordinates={analysis?.image_coordinates || null}
-          scopeBounds={analysis?.bounds_wgs84 || null}
+          imageCoordinates={scopedAnalysis?.image_coordinates || null}
+          scopeBounds={scopedAnalysis?.bounds_wgs84 || null}
           boundariesGeoJson={boundariesGeoJson}
-          zones={analysis?.zones || []}
+          zones={scopedAnalysis?.zones || []}
           selectedZoneId={selectedZoneId}
           focusBbox={focusBbox}
           inspectedPixel={inspectedPixel}
