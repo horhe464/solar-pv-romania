@@ -164,7 +164,10 @@ export const App: React.FC = () => {
 
   // 6. Keep inspected pixel card updated live when weights or scope change
   useEffect(() => {
-    if (!inspectedCoords) return;
+    if (!inspectedCoords) {
+      setInspectLoading(false);
+      return;
+    }
     const ctrl = new AbortController();
     setInspectLoading(true);
     inspectPixel(scope, inspectedCoords.lat, inspectedCoords.lon, activeWeights, ctrl.signal)
@@ -188,6 +191,7 @@ export const App: React.FC = () => {
     setSelectedZoneId(null);
     setInspectedCoords(null);
     setInspectedPixel(null);
+    setInspectLoading(false);
   }, []);
 
   const handleSelectCounty = useCallback((mnemonic: string) => {
@@ -197,6 +201,7 @@ export const App: React.FC = () => {
     setSelectedZoneId(null);
     setInspectedCoords(null);
     setInspectedPixel(null);
+    setInspectLoading(false);
   }, []);
 
   const handleChangeWeight = useCallback((key: CriterionKey, val: number) => {
@@ -490,6 +495,7 @@ export const App: React.FC = () => {
           onCloseInspector={() => {
             setInspectedCoords(null);
             setInspectedPixel(null);
+            setInspectLoading(false);
           }}
           onDrillDownCounty={handleSelectCounty}
           onSelectZoneId={setSelectedZoneId}
