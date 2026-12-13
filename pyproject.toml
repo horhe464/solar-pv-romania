@@ -7,5 +7,4 @@ name = "solar-panel-project"
 version = "0.2.0"
 
 [tool.setuptools]
-py-modules = ["zone_name"]
 packages = ["scoring", "transform_data", "pipeline"]

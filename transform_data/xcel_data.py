@@ -14,8 +14,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from zone_name import zone_name
-
 RSCRIPT_PATH = Path(r"C:\Program Files\R\R-4.6.1\bin\Rscript.exe")
 
 _ROMANIAN_LOWER_PARTICLES = {
@@ -188,7 +186,9 @@ def parse_all_revenues(year: int = 2025) -> tuple[pd.DataFrame, float]:
 
 def download_revenues(year: int = 2025, county_name: str | None = None) -> pd.DataFrame:
     """Return UAT revenues DataFrame for a single county (backward-compatible)."""
-    target_county = normalize_uat_name(zone_name() if county_name is None else county_name)
+    if county_name is None:
+        raise ValueError("county_name must be provided.")
+    target_county = normalize_uat_name(county_name)
     all_rev, _ = parse_all_revenues(year)
     county_rev = all_rev.loc[all_rev["county_norm"] == target_county].copy()
     county_rev = county_rev.rename(
@@ -203,6 +203,8 @@ def download_revenues(year: int = 2025, county_name: str | None = None) -> pd.Da
 
 def tempo_pop(year: int = 2025, county_name: str | None = None) -> pd.DataFrame:
     """Return UAT population DataFrame for a single county (backward-compatible)."""
+    if county_name is None:
+        raise ValueError("county_name must be provided.")
     pop_path = _ensure_population_file(year)
     pop = pd.read_excel(pop_path)
     pop = pop.rename(
@@ -213,7 +215,7 @@ def tempo_pop(year: int = 2025, county_name: str | None = None) -> pd.DataFrame:
             "SIRUTA_UAT": "SIRUTA UAT",
         }
     )
-    target_county = normalize_uat_name(zone_name() if county_name is None else county_name)
+    target_county = normalize_uat_name(county_name)
 
     pop = pop[pop["County"].apply(normalize_uat_name) == target_county].copy().reset_index(drop=True)
     pop["Population"] = pop["Population"].astype(float)
@@ -222,10 +224,10 @@ def tempo_pop(year: int = 2025, county_name: str | None = None) -> pd.DataFrame:
     return pop[["SIRUTA UAT", "Population", "SIRUTA", "UAT"]]
 
 
-def uat_economic(year: int = 2025) -> gpd.GeoDataFrame:
-    """Single-county UAT economic score GeoDataFrame (backward-compatible with run_all.ipynb)."""
-    county_revenues = download_revenues(year)
-    pop = tempo_pop(year)
+def uat_economic(year: int = 2025, county_name: str | None = None) -> gpd.GeoDataFrame:
+    """Single-county UAT economic score GeoDataFrame."""
+    county_revenues = download_revenues(year, county_name=county_name)
+    pop = tempo_pop(year, county_name=county_name)
 
     revenue_pop = county_revenues.merge(pop, on="UAT", how="right")
     revenue_pop = revenue_pop[["UAT", "SIRUTA", "Total Revenues", "Population"]]

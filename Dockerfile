@@ -37,7 +37,7 @@ COPY requirements-prod.txt ./
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements-prod.txt
 
-COPY pyproject.toml zone_name.py ./
+COPY pyproject.toml ./
 COPY scoring/ ./scoring/
 COPY backend/ ./backend/
 COPY data/precomputed/ ./data/precomputed/
