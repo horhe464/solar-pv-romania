@@ -46,7 +46,7 @@ def _extract_query_weights(
     }
 
 
-@router.get("/health")
+@router.api_route("/health", methods=["GET", "HEAD"])
 def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
